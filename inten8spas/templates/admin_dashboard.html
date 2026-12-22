@@ -1,0 +1,149 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+tailwind.config = {
+  darkMode: 'class'
+}
+</script>
+</head>
+
+<body class="bg-gray-100 dark:bg-gray-900 transition duration-300">
+
+<div class="flex h-screen">
+
+<!-- Sidebar -->
+<aside class="w-64 bg-indigo-700 dark:bg-gray-800 text-white flex flex-col">
+    <div class="p-6 text-2xl font-bold border-b border-indigo-500">
+        🎓 Admin Panel
+    </div>
+
+    <nav class="flex-1 p-4 space-y-4">
+        <a href="#" class="block p-2 rounded hover:bg-indigo-600">Dashboard</a>
+        <a href="#" class="block p-2 rounded hover:bg-indigo-600">Students</a>
+        <a href="#" class="block p-2 rounded hover:bg-indigo-600">Reports</a>
+        <a href="#" class="block p-2 rounded hover:bg-indigo-600">AI Predictions</a>
+    </nav>
+
+    <div class="p-4 border-t border-indigo-500">
+        <a href="loginuser" class="block text-center bg-red-500 py-2 rounded
+        hover:bg-red-600">
+            Logout
+        </a>
+    </div>
+</aside>
+
+<!-- Main -->
+<div class="flex-1 flex flex-col">
+
+<!-- Navbar -->
+<header class="bg-white dark:bg-gray-800 shadow p-4 flex justify-between items-center">
+    <h1 class="text-xl font-semibold text-gray-700 dark:text-white">
+        Welcome, {{ request.user.username }}
+    </h1>
+
+    <button onclick="toggleDark()"
+        class="bg-gray-200 dark:bg-gray-700 px-4 py-2 rounded">
+        🌙 Toggle Mode
+    </button>
+</header>
+
+<!-- Content -->
+<main class="p-6 overflow-y-auto">
+
+<!-- Stats -->
+<div class="grid md:grid-cols-4 gap-6 mb-6">
+
+<div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow hover:scale-105 transition">
+    <h2 class="text-gray-500 dark:text-gray-300">Total Students</h2>
+    <p class="text-3xl font-bold text-indigo-600">{{ total_students }}</p>
+</div>
+
+<div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow hover:scale-105 transition">
+    <h2 class="text-gray-500 dark:text-gray-300">Average Score</h2>
+    <p class="text-3xl font-bold text-green-600">{{ avg_score }}%</p>
+</div>
+
+<div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow hover:scale-105 transition">
+    <h2 class="text-gray-500 dark:text-gray-300">At Risk</h2>
+    <p class="text-3xl font-bold text-red-500">{{ risk_students }}</p>
+</div>
+
+<div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow hover:scale-105 transition">
+    <h2 class="text-gray-500 dark:text-gray-300">Top Performer</h2>
+    <p class="text-xl font-bold text-yellow-500">{{ top_student }}</p>
+</div>
+
+</div>
+
+<!-- Chart -->
+<div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow mb-6">
+    <h2 class="text-lg font-semibold mb-4 text-gray-700 dark:text-white">
+        Performance Trend
+    </h2>
+    <canvas id="chart"></canvas>
+</div>
+
+<!-- Students Table -->
+<div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow">
+    <h2 class="text-lg font-semibold mb-4 text-gray-700 dark:text-white">
+        Student List
+    </h2>
+
+    <table class="w-full text-left">
+        <thead>
+            <tr class="border-b dark:border-gray-600">
+                <th class="p-3">Name</th>
+                <th class="p-3">Email</th>
+                <th class="p-3">Score</th>
+                <th class="p-3">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for student in students %}
+            <tr class="border-b dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700">
+                <td class="p-3">{{ student.name }}</td>
+                <td class="p-3">{{ student.email }}</td>
+                <td class="p-3">{{ student.score }}%</td>
+                <td class="p-3 font-semibold
+                    {% if student.score < 50 %} text-red-500
+                    {% elif student.score < 75 %} text-yellow-500
+                    {% else %} text-green-500 {% endif %}">
+                    {{ student.status }}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+</main>
+</div>
+</div>
+
+<script>
+function toggleDark(){
+    document.documentElement.classList.toggle('dark')
+}
+
+new Chart(document.getElementById('chart'), {
+    type: 'bar',
+    data: {
+        labels: {{ months|safe }},
+        datasets: [{
+            label: 'Average Score',
+            data: {{ monthly_scores|safe }},
+            backgroundColor: 'rgba(79,70,229,0.6)'
+        }]
+    }
+});
+</script>
+
+</body>
+</html>

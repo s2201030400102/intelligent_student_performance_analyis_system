@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Teacher Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: "#0f766e",
+                        night: "#0f172a"
+                    },
+                    fontFamily: {
+                        display: ["Poppins", "sans-serif"]
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="min-h-screen bg-[linear-gradient(145deg,#f8fafc,#dcfce7)] font-display text-night">
+    <div class="mx-auto max-w-7xl px-6 py-8">
+        <header class="flex flex-wrap items-start justify-between gap-6 rounded-[2rem] bg-slate-950 p-8 text-white shadow-2xl shadow-slate-300">
+            <div>
+                <p class="text-sm uppercase tracking-[0.3em] text-emerald-300">Teacher dashboard</p>
+                <h1 class="mt-3 text-4xl font-bold">Manage classroom performance</h1>
+                <p class="mt-3 max-w-3xl text-sm leading-7 text-slate-300">Update subjects, marks, and attendance while keeping an eye on class averages and students who need support.</p>
+            </div>
+            <a href="{% url 'logout' %}" class="rounded-full border border-white/20 px-5 py-3 text-sm font-semibold text-white transition hover:border-rose-300 hover:text-rose-200">Logout</a>
+        </header>
+
+        <div class="mt-6">
+            {% include "includes/messages.html" %}
+        </div>
+
+        <section class="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-6">
+            <article class="rounded-[2rem] bg-white p-6 shadow-xl shadow-slate-100">
+                <p class="text-sm uppercase tracking-[0.2em] text-slate-500">Students</p>
+                <h2 class="mt-4 text-4xl font-bold">{{ total_students }}</h2>
+            </article>
+            <article class="rounded-[2rem] bg-white p-6 shadow-xl shadow-slate-100">
+                <p class="text-sm uppercase tracking-[0.2em] text-slate-500">Subjects</p>
+                <h2 class="mt-4 text-4xl font-bold">{{ total_subjects }}</h2>
+            </article>
+            <article class="rounded-[2rem] bg-white p-6 shadow-xl shadow-slate-100">
+                <p class="text-sm uppercase tracking-[0.2em] text-slate-500">Class average</p>
+                <h2 class="mt-4 text-4xl font-bold">{{ class_average }}%</h2>
+            </article>
+            <article class="rounded-[2rem] bg-white p-6 shadow-xl shadow-slate-100">
+                <p class="text-sm uppercase tracking-[0.2em] text-slate-500">Class attendance</p>
+                <h2 class="mt-4 text-4xl font-bold">{{ class_attendance }}%</h2>
+            </article>
+            <article class="rounded-[2rem] bg-white p-6 shadow-xl shadow-slate-100">
+                <p class="text-sm uppercase tracking-[0.2em] text-slate-500">Day attendance</p>
+                <h2 class="mt-4 text-4xl font-bold">{{ attendance_rate_for_day }}%</h2>
+            </article>
+            <article class="rounded-[2rem] bg-amber-50 p-6 shadow-xl shadow-amber-100">
+                <p class="text-sm uppercase tracking-[0.2em]
+                text-amber-700">Status</p>
+                <h2 class="mt-4 text-4xl font-bold text-amber-950">{{ at_risk_count }}</h2>
+            </article>
+        </section>
+
+        <section class="mt-8 grid gap-6 lg:grid-cols-2">
+            <form action="{% url 'add_subject' %}" method="POST" class="rounded-[2rem] bg-white p-6 shadow-2xl shadow-slate-100">
+                {% csrf_token %}
+                <input type="hidden" name="attendance_date" value="{{ selected_attendance_date|date:'Y-m-d' }}">
+                <h2 class="text-xl font-semibold">Add subject</h2>
+                <div class="mt-5">
+                    {{ subject_form.name }}
+                </div>
+                <button type="submit" class="mt-5 w-full rounded-2xl bg-brand px-4 py-3 font-semibold text-white transition hover:bg-teal-700">Create subject</button>
+            </form>
+
+            <form action="{% url 'add_marks' %}" method="POST" class="rounded-[2rem] bg-white p-6 shadow-2xl shadow-slate-100">
+                {% csrf_token %}
+                <input type="hidden" name="attendance_date" value="{{ selected_attendance_date|date:'Y-m-d' }}">
+                <h2 class="text-xl font-semibold">Add or update marks</h2>
+                <div class="mt-5 space-y-4">
+                    {{ marks_form.student }}
+                    {{ marks_form.subject }}
+                    {{ marks_form.marks_obtained }}
+                    {{ marks_form.max_marks }}
+                </div>
+                <button type="submit" class="mt-5 w-full rounded-2xl bg-slate-950 px-4 py-3 font-semibold text-white transition hover:bg-slate-800">Save marks</button>
+            </form>
+        </section>
+
+        <section id="subject-management" class="mt-8 rounded-[2rem] bg-white p-6 shadow-2xl shadow-slate-100">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-semibold">Subject list</h2>
+                    <p class="mt-2 text-sm leading-7 text-slate-500">Review, rename, or remove subjects from the dashboard.</p>
+                </div>
+                <span class="rounded-full bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-600">{{ total_subjects }} subject{{ total_subjects|pluralize }}</span>
+            </div>
+
+            <div class="mt-6 rounded-[2rem] border border-slate-200 bg-slate-50 p-6">
+                {% if edit_subject and edit_subject_form %}
+                <form action="{% url 'update_subject' edit_subject.id %}" method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="attendance_date" value="{{ selected_attendance_date|date:'Y-m-d' }}">
+                    <div class="flex flex-wrap items-start justify-between gap-4">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand">Edit subject</p>
+                            <h3 class="mt-2 text-2xl font-semibold">Update {{ edit_subject.name }}</h3>
+                            <p class="mt-2 text-sm leading-7 text-slate-500">This form is linked to the selected subject row below.</p>
+                        </div>
+                        <a href="{% url 'teacher_dashboard' %}?attendance_date={{ selected_attendance_date|date:'Y-m-d' }}#subject-management" class="rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-brand hover:text-brand">Cancel</a>
+                    </div>
+                    <div class="mt-6">
+                        <label for="{{ edit_subject_form.name.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-700">Subject name</label>
+                        {{ edit_subject_form.name }}
+                        {% if edit_subject_form.name.errors %}<p class="mt-2 text-sm text-rose-600">{{ edit_subject_form.name.errors|join:", " }}</p>{% endif %}
+                    </div>
+                    <button type="submit" class="mt-6 rounded-2xl bg-slate-950 px-5 py-3 font-semibold text-white transition hover:bg-slate-800">Save subject changes</button>
+                </form>
+                {% else %}
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand">Edit subject</p>
+                        <h3 class="mt-2 text-2xl font-semibold">Select a subject to edit</h3>
+                        <p class="mt-2 text-sm leading-7 text-slate-500">Choose <span class="font-semibold text-slate-700">Edit</span> on any subject row to load it here.</p>
+                    </div>
+                    <span class="rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-500 shadow-sm">No subject selected</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="mt-6 overflow-x-auto">
+                <table class="min-w-full text-left text-sm">
+                    <thead class="border-b border-slate-200 text-slate-500">
+                        <tr>
+                            <th class="pb-3">Subject</th>
+                            <th class="pb-3">Average</th>
+                            <th class="pb-3">Marks entries</th>
+                            <th class="pb-3">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for subject in subject_rows %}
+                            <tr class="border-b border-slate-100 {% if editing_subject_id == subject.id %}bg-emerald-50/70{% endif %}">
+                                <td class="py-4 font-medium text-slate-900">{{ subject.name }}</td>
+                                <td class="py-4 text-slate-600">{{ subject.average_percentage }}%</td>
+                                <td class="py-4 text-slate-600">{{ subject.entries }}</td>
+                                <td class="py-4">
+                                    <div class="flex flex-wrap gap-2">
+                                        <a href="{% url 'teacher_dashboard' %}?attendance_date={{ selected_attendance_date|date:'Y-m-d' }}&edit_subject={{ subject.id }}#subject-management" class="rounded-full border px-3 py-1 text-xs font-semibold transition {% if editing_subject_id == subject.id %}border-brand bg-brand text-white hover:bg-teal-700{% else %}border-slate-300 text-slate-700 hover:border-brand hover:text-brand{% endif %}">{% if editing_subject_id == subject.id %}Editing{% else %}Edit{% endif %}</a>
+                                        <form action="{% url 'delete_subject' subject.id %}" method="POST" onsubmit="return confirm('Delete {{ subject.name }}?');">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="attendance_date" value="{{ selected_attendance_date|date:'Y-m-d' }}">
+                                            <button type="submit" class="rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-700 transition hover:bg-rose-200">Delete</button>
+                                        </form>
+                                        {% if subject.entries %}
+                                        <span class="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">Linked marks</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4" class="py-6 text-center text-slate-500">No subjects are available yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="mt-8 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+            <div class="rounded-[2rem] bg-white p-6 shadow-2xl shadow-slate-100">
+                <div class="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-semibold">Attendance system</h2>
+                        <p class="mt-2 text-sm leading-7 text-slate-500">Load a date, mark each student present or absent, and save the daily sheet from this dashboard.</p>
+                    </div>
+                    <form method="GET" action="{% url 'teacher_dashboard' %}" class="flex flex-wrap items-center gap-3">
+                        <input type="date" name="attendance_date" value="{{ selected_attendance_date|date:'Y-m-d' }}" class="rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-700">
+                        <button type="submit" class="rounded-2xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-brand hover:text-brand">Load date</button>
+                    </form>
+                </div>
+
+                <form action="{% url 'take_attendance' %}" method="POST" class="mt-6">
+                    {% csrf_token %}
+                    <input type="hidden" name="attendance_date" value="{{ selected_attendance_date|date:'Y-m-d' }}">
+
+                    <div class="mb-4 flex flex-wrap gap-3">
+                        <button type="button" onclick="setAllAttendance('present')" class="rounded-2xl bg-emerald-100 px-4 py-2 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-200">Set all present</button>
+                        <button type="button" onclick="setAllAttendance('absent')" class="rounded-2xl bg-rose-100 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-200">Set all absent</button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-left text-sm">
+                            <thead class="border-b border-slate-200 text-slate-500">
+                                <tr>
+                                    <th class="pb-3">Student</th>
+                                    <th class="pb-3">Roll no.</th>
+                                    <th class="pb-3">Totals</th>
+                                    <th class="pb-3">Attendance</th>
+                                    <th class="pb-3">Status for {{ selected_attendance_date|date:'d M Y' }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for student in students %}
+                                    <tr class="border-b border-slate-100">
+                                        <td class="py-4 font-medium text-slate-900">{{ student.name }}</td>
+                                        <td class="py-4 text-slate-600">{{ student.roll_number }}</td>
+                                        <td class="py-4 text-slate-600">{{ student.attendance_attended_classes }}/{{ student.attendance_total_classes }}</td>
+                                        <td class="py-4 text-slate-600">{{ student.attendance_percentage }}%</td>
+                                        <td class="py-4">
+                                            <select name="status_{{ student.id }}" class="attendance-status w-full rounded-2xl border border-slate-200 px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100">
+                                                <option value="">Select status</option>
+                                                <option value="present" {% if student.current_attendance_status == 'present' %}selected{% endif %}>Present</option>
+                                                <option value="absent" {% if student.current_attendance_status == 'absent' %}selected{% endif %}>Absent</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="5" class="py-6 text-center text-slate-500">No students are available for attendance yet.</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <button type="submit" class="mt-6 w-full rounded-2xl bg-amber-500 px-4 py-3 font-semibold text-white transition hover:bg-amber-400">
+                        Save attendance sheet
+                    </button>
+                </form>
+            </div>
+
+            <div class="space-y-6">
+                <div class="rounded-[2rem] bg-white p-6 shadow-2xl shadow-slate-100">
+                    <h2 class="text-xl font-semibold">Attendance summary</h2>
+                    <div class="mt-5 grid gap-4 sm:grid-cols-2">
+                        <div class="rounded-3xl bg-emerald-50 p-5">
+                            <p class="text-sm uppercase tracking-[0.2em] text-emerald-700">Present</p>
+                            <p class="mt-3 text-3xl font-bold text-emerald-950">{{ attendance_present_count }}</p>
+                        </div>
+                        <div class="rounded-3xl bg-rose-50 p-5">
+                            <p class="text-sm uppercase tracking-[0.2em] text-rose-600">Absent</p>
+                            <p class="mt-3 text-3xl font-bold text-rose-900">{{ attendance_absent_count }}</p>
+                        </div>
+                        <div class="rounded-3xl bg-slate-50 p-5">
+                            <p class="text-sm uppercase tracking-[0.2em] text-slate-500">Marked</p>
+                            <p class="mt-3 text-3xl font-bold text-slate-900">{{ attendance_marked_count }}/{{ total_students }}</p>
+                        </div>
+                        <div class="rounded-3xl bg-amber-50 p-5">
+                            <p class="text-sm uppercase tracking-[0.2em] text-amber-700">Completion</p>
+                            <p class="mt-3 text-3xl font-bold text-amber-950">{{ attendance_completion }}%</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rounded-[2rem] bg-slate-950 p-6 text-white shadow-2xl shadow-slate-300">
+                    <h2 class="text-xl font-semibold">Recent attendance days</h2>
+                    <ul class="mt-4 space-y-4 text-sm leading-7 text-slate-200">
+                        {% for row in recent_attendance_rows %}
+                            <li>{{ row.date|date:"d M Y" }} - {{ row.present }} present, {{ row.absent }} absent, {{ row.attendance_rate }}% attendance</li>
+                        {% empty %}
+                            <li>No attendance has been recorded yet.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section class="mt-8 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+            <div class="rounded-[2rem] bg-white p-6 shadow-2xl shadow-slate-100">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-2xl font-semibold">Student overview</h2>
+                    <p class="text-sm text-slate-500">
+                        {% if top_performer %}Top performer: {{ top_performer.name }}{% else %}No marks entered yet{% endif %}
+                    </p>
+                </div>
+                <div class="mt-6 overflow-x-auto">
+                    <table class="min-w-full text-left text-sm">
+                        <thead class="border-b border-slate-200 text-slate-500">
+                            <tr>
+                                <th class="pb-3">Student</th>
+                                <th class="pb-3">Department</th>
+                                <th class="pb-3">Average</th>
+                                <th class="pb-3">Attendance</th>
+                                <th class="pb-3">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for student in students %}
+                                <tr class="border-b border-slate-100">
+                                    <td class="py-4 font-medium text-slate-900">{{ student.name }}</td>
+                                    <td class="py-4 text-slate-600">{{ student.department }}</td>
+                                    <td class="py-4 text-slate-600">{{ student.average_percentage }}%</td>
+                                    <td class="py-4 text-slate-600">{{ student.attendance_percentage }}%</td>
+                                    <td class="py-4">
+                                        <span class="rounded-full px-3 py-1 text-xs font-semibold {% if student.risk_flag %}bg-amber-100 text-amber-800{% else %}bg-emerald-100 text-emerald-800{% endif %}">
+                                            {% if student.risk_flag %}Needs attention{% else %}On track{% endif %}
+                                        </span>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="5" class="py-6 text-center text-slate-500">No students are registered yet.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <div class="rounded-[2rem] bg-white p-6 shadow-2xl shadow-slate-100">
+                    <h2 class="text-xl font-semibold">Subject average chart</h2>
+                    <div class="mt-5 h-72">
+                        <canvas id="subjectChart"></canvas>
+                    </div>
+                </div>
+                <div class="rounded-[2rem] bg-slate-950 p-6 text-white shadow-2xl shadow-slate-300">
+                    <h2 class="text-xl font-semibold">Students needing support</h2>
+                    <ul class="mt-4 space-y-3 text-sm leading-7 text-slate-200">
+                        {% for student in at_risk_students %}
+                            <li>{{ student.name }} - {{ student.average_percentage }}% average, {{ student.attendance_percentage }}% attendance</li>
+                        {% empty %}
+                            <li>No students are currently flagged as at risk.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const subjectLabels = {{ subject_chart_labels|safe }};
+        const subjectValues = {{ subject_chart_scores|safe }};
+        const subjectChart = document.getElementById("subjectChart");
+
+        function setAllAttendance(status) {
+            document.querySelectorAll(".attendance-status").forEach((field) => {
+                field.value = status;
+            });
+        }
+
+        if (subjectChart && subjectLabels.length) {
+            new Chart(subjectChart, {
+                type: "bar",
+                data: {
+                    labels: subjectLabels,
+                    datasets: [{
+                        label: "Average percentage",
+                        data: subjectValues,
+                        backgroundColor: "rgba(15, 118, 110, 0.65)",
+                        borderRadius: 14
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: "#0f766e",
+                        night: "#111827",
+                        ember: "#f59e0b"
+                    },
+                    fontFamily: {
+                        display: ["Poppins", "sans-serif"]
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="min-h-screen bg-[linear-gradient(145deg,#eff6ff,#f8fafc,#dcfce7)] font-display text-night">
+    <div class="mx-auto max-w-7xl px-6 py-8">
+        <header class="flex flex-wrap items-start justify-between gap-6 rounded-[2rem] bg-white p-8 shadow-2xl shadow-slate-100">
+            <div>
+                <p class="text-sm uppercase tracking-[0.3em] text-brand">Admin dashboard</p>
+                <h1 class="mt-3 text-4xl font-bold">Project management workspace</h1>
+                <p class="mt-3 max-w-3xl text-sm leading-7 text-slate-600">Create users, manage academics, oversee attendance, and monitor project health from one dashboard.</p>
+            </div>
+            <a href="{% url 'logout' %}" class="rounded-full bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">Logout</a>
+        </header>
+
+        <div class="mt-6">
+            {% include "includes/messages.html" %}
+        </div>
+
+        <section class="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-7">
+            <article class="rounded-[2rem] bg-slate-950 p-6 text-white shadow-xl">
+                <p class="text-sm uppercase tracking-[0.2em] text-emerald-300">Users</p>
+                <h2 class="mt-4 text-4xl font-bold">{{ total_users }}</h2>
+            </article>
+            <article class="rounded-[2rem] bg-white p-6 shadow-xl shadow-slate-100">
+                <p class="text-sm uppercase tracking-[0.2em] text-slate-500">Students</p>
+                <h2 class="mt-4 text-4xl font-bold">{{ student_count }}</h2>
+            </article>
+            <article class="rounded-[2rem] bg-white p-6 shadow-xl shadow-slate-100">
+                <p class="text-sm uppercase tracking-[0.2em] text-slate-500">Teachers</p>
+                <h2 class="mt-4 text-4xl font-bold">{{ teacher_count }}</h2>
+            </article>
+            <article class="rounded-[2rem] bg-white p-6 shadow-xl shadow-slate-100">
+                <p class="text-sm uppercase tracking-[0.2em] text-slate-500">Admins</p>
+                <h2 class="mt-4 text-4xl font-bold">{{ admin_count }}</h2>
+            </article>
+            <article class="rounded-[2rem] bg-white p-6 shadow-xl shadow-slate-100">
+                <p class="text-sm uppercase tracking-[0.2em] text-slate-500">Average score</p>
+                <h2 class="mt-4 text-4xl font-bold">{{ class_average }}%</h2>
+            </article>
+            <article class="rounded-[2rem] bg-white p-6 shadow-xl shadow-slate-100">
+                <p class="text-sm uppercase tracking-[0.2em] text-slate-500">Attendance</p>
+                <h2 class="mt-4 text-4xl font-bold">{{ class_attendance }}%</h2>
+            </article>
+            <article class="rounded-[2rem] bg-amber-50 p-6 shadow-xl shadow-amber-100">
+                <p class="text-sm uppercase tracking-[0.2em] text-amber-700">At risk</p>
+                <h2 class="mt-4 text-4xl font-bold text-amber-950">{{ risk_students }}</h2>
+            </article>
+        </section>
+
+        <section class="mt-8 grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
+            <div class="space-y-6">
+                <form action="{% url 'admin_create_user' %}" method="POST" class="rounded-[2rem] bg-white p-6 shadow-2xl shadow-slate-100">
+                    {% csrf_token %}
+                    <div class="flex items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-semibold">Create managed user</h2>
+                            <p class="mt-2 text-sm leading-7 text-slate-500">Provision student, teacher, or admin accounts directly from the project dashboard.</p>
+                        </div>
+                        <span class="rounded-full bg-emerald-100 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-800">Admin only</span>
+                    </div>
+                    <div class="mt-6 grid gap-4 md:grid-cols-2">
+                        {{ managed_user_form.username }}
+                        {{ managed_user_form.email }}
+                        {{ managed_user_form.password1 }}
+                        {{ managed_user_form.password2 }}
+                    </div>
+                    <div class="mt-4">
+                        {{ managed_user_form.role }}
+                    </div>
+                    <div id="managedStudentFields" class="mt-4 grid gap-4 md:grid-cols-3">
+                        {{ managed_user_form.roll_number }}
+                        {{ managed_user_form.department }}
+                        {{ managed_user_form.year }}
+                    </div>
+                    <button type="submit" class="mt-6 w-full rounded-2xl bg-brand px-4 py-3 font-semibold text-white transition hover:bg-teal-700">Create account</button>
+                </form>
+
+                <div class="rounded-[2rem] bg-white p-6 shadow-2xl shadow-slate-100">
+                    <h2 class="text-2xl font-semibold">Academic controls</h2>
+                    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+                        <form action="{% url 'add_subject' %}" method="POST" class="rounded-3xl bg-slate-50 p-5">
+                            {% csrf_token %}
+                            <input type="hidden" name="attendance_date" value="{{ selected_attendance_date|date:'Y-m-d' }}">
+                            <h3 class="text-lg font-semibold">Add subject</h3>
+                            <div class="mt-4">{{ subject_form.name }}</div>
+                            <button type="submit" class="mt-4 w-full rounded-2xl bg-slate-950 px-4 py-3 font-semibold text-white transition hover:bg-slate-800">Save subject</button>
+                        </form>
+                        <form action="{% url 'add_marks' %}" method="POST" class="rounded-3xl bg-slate-50 p-5">
+                            {% csrf_token %}
+                            <input type="hidden" name="attendance_date" value="{{ selected_attendance_date|date:'Y-m-d' }}">
+                            <h3 class="text-lg font-semibold">Add or update marks</h3>
+                            <div class="mt-4 space-y-4">
+                                {{ marks_form.student }}
+                                {{ marks_form.subject }}
+                                {{ marks_form.marks_obtained }}
+                                {{ marks_form.max_marks }}
+                            </div>
+                            <button type="submit" class="mt-4 w-full rounded-2xl bg-slate-950 px-4 py-3 font-semibold text-white transition hover:bg-slate-800">Save marks</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <div class="rounded-[2rem] bg-white p-6 shadow-2xl shadow-slate-100">
+                    <div class="flex flex-wrap items-start justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-semibold">Attendance control center</h2>
+                            <p class="mt-2 text-sm leading-7 text-slate-500">Load a date, mark every student, and watch completion status for the day.</p>
+                        </div>
+                        <form method="GET" action="{% url 'admin_dashboard' %}" class="flex flex-wrap items-center gap-3">
+                            <input type="date" name="attendance_date" value="{{ selected_attendance_date|date:'Y-m-d' }}" class="rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-700">
+                            <button type="submit" class="rounded-2xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-brand hover:text-brand">Load date</button>
+                        </form>
+                    </div>
+
+                    <div class="mt-5 grid gap-4 sm:grid-cols-4">
+                        <div class="rounded-3xl bg-emerald-50 p-5">
+                            <p class="text-sm uppercase tracking-[0.2em] text-emerald-700">Present</p>
+                            <p class="mt-3 text-3xl font-bold text-emerald-950">{{ attendance_present_count }}</p>
+                        </div>
+                        <div class="rounded-3xl bg-rose-50 p-5">
+                            <p class="text-sm uppercase tracking-[0.2em] text-rose-600">Absent</p>
+                            <p class="mt-3 text-3xl font-bold text-rose-900">{{ attendance_absent_count }}</p>
+                        </div>
+                        <div class="rounded-3xl bg-slate-50 p-5">
+                            <p class="text-sm uppercase tracking-[0.2em] text-slate-500">Marked</p>
+                            <p class="mt-3 text-3xl font-bold text-slate-900">{{ attendance_marked_count }}/{{ total_students }}</p>
+                        </div>
+                        <div class="rounded-3xl bg-amber-50 p-5">
+                            <p class="text-sm uppercase tracking-[0.2em] text-amber-700">Completion</p>
+                            <p class="mt-3 text-3xl font-bold text-amber-950">{{ attendance_completion }}%</p>
+                        </div>
+                    </div>
+
+                    <form action="{% url 'take_attendance' %}" method="POST" class="mt-6">
+                        {% csrf_token %}
+                        <input type="hidden" name="attendance_date" value="{{ selected_attendance_date|date:'Y-m-d' }}">
+                        <div class="mb-4 flex flex-wrap gap-3">
+                            <button type="button" onclick="setAllAttendance('present')" class="rounded-2xl bg-emerald-100 px-4 py-2 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-200">Set all present</button>
+                            <button type="button" onclick="setAllAttendance('absent')" class="rounded-2xl bg-rose-100 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-200">Set all absent</button>
+                        </div>
+                        <div class="max-h-[26rem] overflow-auto">
+                            <table class="min-w-full text-left text-sm">
+                                <thead class="sticky top-0 bg-white border-b border-slate-200 text-slate-500">
+                                    <tr>
+                                        <th class="pb-3">Student</th>
+                                        <th class="pb-3">Department</th>
+                                        <th class="pb-3">Attendance</th>
+                                        <th class="pb-3">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for student in students %}
+                                        <tr class="border-b border-slate-100">
+                                            <td class="py-4 font-medium text-slate-900">{{ student.name }}</td>
+                                            <td class="py-4 text-slate-600">{{ student.department }}</td>
+                                            <td class="py-4 text-slate-600">{{ student.attendance_attended_classes }}/{{ student.attendance_total_classes }} ({{ student.attendance_percentage }}%)</td>
+                                            <td class="py-4">
+                                                <select name="status_{{ student.id }}" class="attendance-status w-full rounded-2xl border border-slate-200 px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100">
+                                                    <option value="">Select status</option>
+                                                    <option value="present" {% if student.current_attendance_status == 'present' %}selected{% endif %}>Present</option>
+                                                    <option value="absent" {% if student.current_attendance_status == 'absent' %}selected{% endif %}>Absent</option>
+                                                </select>
+                                            </td>
+                                        </tr>
+                                    {% empty %}
+                                        <tr>
+                                            <td colspan="4" class="py-6 text-center text-slate-500">No students are available yet.</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        <button type="submit" class="mt-6 w-full rounded-2xl bg-amber-500 px-4 py-3 font-semibold text-white transition hover:bg-amber-400">Save attendance sheet</button>
+                    </form>
+                </div>
+
+                <div class="rounded-[2rem] bg-slate-950 p-6 text-white shadow-2xl shadow-slate-300">
+                    <h2 class="text-xl font-semibold">Recent attendance days</h2>
+                    <ul class="mt-4 space-y-4 text-sm leading-7 text-slate-200">
+                        {% for row in recent_attendance_rows %}
+                            <li>{{ row.date|date:"d M Y" }} - {{ row.present }} present, {{ row.absent }} absent, {{ row.attendance_rate }}% attendance</li>
+                        {% empty %}
+                            <li>No attendance has been recorded yet.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section id="subject-management" class="mt-8 rounded-[2rem] bg-white p-6 shadow-2xl shadow-slate-100">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-semibold">Subject list</h2>
+                    <p class="mt-2 text-sm leading-7 text-slate-500">Manage the subject catalog used across marks entry, analytics, and dashboards.</p>
+                </div>
+                <span class="rounded-full bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-600">{{ total_subjects }} subject{{ total_subjects|pluralize }}</span>
+            </div>
+
+            <div class="mt-6 rounded-[2rem] border border-slate-200 bg-slate-50 p-6">
+                {% if edit_subject and edit_subject_form %}
+                <form action="{% url 'update_subject' edit_subject.id %}" method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="attendance_date" value="{{ selected_attendance_date|date:'Y-m-d' }}">
+                    <div class="flex flex-wrap items-start justify-between gap-4">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand">Edit subject</p>
+                            <h3 class="mt-2 text-2xl font-semibold">Update {{ edit_subject.name }}</h3>
+                            <p class="mt-2 text-sm leading-7 text-slate-500">This form is linked to the selected row in the subject list below.</p>
+                        </div>
+                        <a href="{% url 'admin_dashboard' %}?attendance_date={{ selected_attendance_date|date:'Y-m-d' }}#subject-management" class="rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-brand hover:text-brand">Cancel</a>
+                    </div>
+                    <div class="mt-6">
+                        <label for="{{ edit_subject_form.name.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-700">Subject name</label>
+                        {{ edit_subject_form.name }}
+                        {% if edit_subject_form.name.errors %}<p class="mt-2 text-sm text-rose-600">{{ edit_subject_form.name.errors|join:", " }}</p>{% endif %}
+                    </div>
+                    <button type="submit" class="mt-6 rounded-2xl bg-slate-950 px-5 py-3 font-semibold text-white transition hover:bg-slate-800">Save subject changes</button>
+                </form>
+                {% else %}
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand">Edit subject</p>
+                        <h3 class="mt-2 text-2xl font-semibold">Select a subject to edit</h3>
+                        <p class="mt-2 text-sm leading-7 text-slate-500">Choose <span class="font-semibold text-slate-700">Edit</span> on any subject row to load it here.</p>
+                    </div>
+                    <span class="rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-500 shadow-sm">No subject selected</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="mt-6 overflow-x-auto">
+                <table class="min-w-full text-left text-sm">
+                    <thead class="border-b border-slate-200 text-slate-500">
+                        <tr>
+                            <th class="pb-3">Subject</th>
+                            <th class="pb-3">Average</th>
+                            <th class="pb-3">Marks entries</th>
+                            <th class="pb-3">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for subject in subject_rows %}
+                            <tr class="border-b border-slate-100 {% if editing_subject_id == subject.id %}bg-emerald-50/70{% endif %}">
+                                <td class="py-4 font-medium text-slate-900">{{ subject.name }}</td>
+                                <td class="py-4 text-slate-600">{{ subject.average_percentage }}%</td>
+                                <td class="py-4 text-slate-600">{{ subject.entries }}</td>
+                                <td class="py-4">
+                                    <div class="flex flex-wrap gap-2">
+                                        <a href="{% url 'admin_dashboard' %}?attendance_date={{ selected_attendance_date|date:'Y-m-d' }}&edit_subject={{ subject.id }}#subject-management" class="rounded-full border px-3 py-1 text-xs font-semibold transition {% if editing_subject_id == subject.id %}border-brand bg-brand text-white hover:bg-teal-700{% else %}border-slate-300 text-slate-700 hover:border-brand hover:text-brand{% endif %}">{% if editing_subject_id == subject.id %}Editing{% else %}Edit{% endif %}</a>
+                                        <form action="{% url 'delete_subject' subject.id %}" method="POST" onsubmit="return confirm('Delete {{ subject.name }}?');">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="attendance_date" value="{{ selected_attendance_date|date:'Y-m-d' }}">
+                                            <button type="submit" class="rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-700 transition hover:bg-rose-200">Delete</button>
+                                        </form>
+                                        {% if subject.entries %}
+                                        <span class="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">Linked marks</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4" class="py-6 text-center text-slate-500">No subjects are available yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="mt-8 grid gap-6 lg:grid-cols-2">
+            <div class="rounded-[2rem] bg-white p-6 shadow-2xl shadow-slate-100">
+                <h2 class="text-2xl font-semibold">Role distribution</h2>
+                <div class="mt-5 h-72">
+                    <canvas id="roleChart"></canvas>
+                </div>
+            </div>
+            <div class="rounded-[2rem] bg-white p-6 shadow-2xl shadow-slate-100">
+                <h2 class="text-2xl font-semibold">Subject averages</h2>
+                <div class="mt-5 h-72">
+                    <canvas id="subjectChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section class="mt-8 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+            <div class="rounded-[2rem] bg-white p-6 shadow-2xl shadow-slate-100">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-2xl font-semibold">Registered users</h2>
+                    <p class="text-sm text-slate-500">
+                        {% if top_student %}Top student: {{ top_student.name }}{% else %}Waiting for academic data{% endif %}
+                    </p>
+                </div>
+                <div id="user-edit-form" class="mt-6 rounded-[2rem] border border-slate-200 bg-slate-50 p-6">
+                    {% if edit_user and edit_user_form %}
+                    <form action="{% url 'admin_update_user' edit_user.id %}" method="POST">
+                        {% csrf_token %}
+                        <input type="hidden" name="attendance_date" value="{{ selected_attendance_date|date:'Y-m-d' }}">
+                        <div class="flex flex-wrap items-start justify-between gap-4">
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand">Edit details</p>
+                                <h3 class="mt-2 text-2xl font-semibold">Update {{ edit_user.username }}</h3>
+                                <p class="mt-2 text-sm leading-7 text-slate-500">This form is linked to the selected row in the user list below.</p>
+                            </div>
+                            <a href="{% url 'admin_dashboard' %}?attendance_date={{ selected_attendance_date|date:'Y-m-d' }}" class="rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-brand hover:text-brand">Cancel</a>
+                        </div>
+                        {% if edit_user_form.non_field_errors %}
+                        <div class="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                            {{ edit_user_form.non_field_errors }}
+                        </div>
+                        {% endif %}
+                        <div class="mt-6 grid gap-4 md:grid-cols-2">
+                            <div>
+                                <label for="{{ edit_user_form.username.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-700">Username</label>
+                                {{ edit_user_form.username }}
+                                {% if edit_user_form.username.errors %}<p class="mt-2 text-sm text-rose-600">{{ edit_user_form.username.errors|join:", " }}</p>{% endif %}
+                            </div>
+                            <div>
+                                <label for="{{ edit_user_form.email.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-700">Email</label>
+                                {{ edit_user_form.email }}
+                                {% if edit_user_form.email.errors %}<p class="mt-2 text-sm text-rose-600">{{ edit_user_form.email.errors|join:", " }}</p>{% endif %}
+                            </div>
+                            <div>
+                                <label for="{{ edit_user_form.password1.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-700">New password</label>
+                                {{ edit_user_form.password1 }}
+                                {% if edit_user_form.password1.errors %}<p class="mt-2 text-sm text-rose-600">{{ edit_user_form.password1.errors|join:", " }}</p>{% endif %}
+                            </div>
+                            <div>
+                                <label for="{{ edit_user_form.password2.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-700">Confirm password</label>
+                                {{ edit_user_form.password2 }}
+                                {% if edit_user_form.password2.errors %}<p class="mt-2 text-sm text-rose-600">{{ edit_user_form.password2.errors|join:", " }}</p>{% endif %}
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <label for="{{ edit_user_form.role.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-700">Role</label>
+                            {{ edit_user_form.role }}
+                            {% if edit_user_form.role.errors %}<p class="mt-2 text-sm text-rose-600">{{ edit_user_form.role.errors|join:", " }}</p>{% endif %}
+                        </div>
+                        <div id="editManagedStudentFields" class="mt-4 grid gap-4 md:grid-cols-3">
+                            <div>
+                                <label for="{{ edit_user_form.roll_number.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-700">Roll number</label>
+                                {{ edit_user_form.roll_number }}
+                                {% if edit_user_form.roll_number.errors %}<p class="mt-2 text-sm text-rose-600">{{ edit_user_form.roll_number.errors|join:", " }}</p>{% endif %}
+                            </div>
+                            <div>
+                                <label for="{{ edit_user_form.department.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-700">Department</label>
+                                {{ edit_user_form.department }}
+                                {% if edit_user_form.department.errors %}<p class="mt-2 text-sm text-rose-600">{{ edit_user_form.department.errors|join:", " }}</p>{% endif %}
+                            </div>
+                            <div>
+                                <label for="{{ edit_user_form.year.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-700">Year</label>
+                                {{ edit_user_form.year }}
+                                {% if edit_user_form.year.errors %}<p class="mt-2 text-sm text-rose-600">{{ edit_user_form.year.errors|join:", " }}</p>{% endif %}
+                            </div>
+                        </div>
+                        <button type="submit" class="mt-6 rounded-2xl bg-slate-950 px-5 py-3 font-semibold text-white transition hover:bg-slate-800">Save changes</button>
+                    </form>
+                    {% else %}
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand">Edit details</p>
+                            <h3 class="mt-2 text-2xl font-semibold">Select a user to edit</h3>
+                            <p class="mt-2 text-sm leading-7 text-slate-500">Choose <span class="font-semibold text-slate-700">Edit</span> on any user row to load that account's details into this form.</p>
+                        </div>
+                        <span class="rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-500 shadow-sm">No user selected</span>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="mt-6 overflow-x-auto">
+                    <table class="min-w-full text-left text-sm">
+                        <thead class="border-b border-slate-200 text-slate-500">
+                            <tr>
+                                <th class="pb-3">Name</th>
+                                <th class="pb-3">Username</th>
+                                <th class="pb-3">Email</th>
+                                <th class="pb-3">Role</th>
+                                <th class="pb-3">Department</th>
+                                <th class="pb-3">Year</th>
+                                <th class="pb-3">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                                <tr class="border-b border-slate-100 {% if editing_user_id == user.id %}bg-emerald-50/70{% endif %}">
+                                    <td class="py-4 font-medium text-slate-900">{{ user.name }}</td>
+                                    <td class="py-4 text-slate-600">{{ user.username }}</td>
+                                    <td class="py-4 text-slate-600">{{ user.email }}</td>
+                                    <td class="py-4 text-slate-600">{{ user.role }}</td>
+                                    <td class="py-4 text-slate-600">{{ user.department }}</td>
+                                    <td class="py-4 text-slate-600">{{ user.year }}</td>
+                                    <td class="py-4">
+                                        <div class="flex flex-wrap gap-2">
+                                            <a href="{% url 'admin_dashboard' %}?attendance_date={{ selected_attendance_date|date:'Y-m-d' }}&edit_user={{ user.id }}#user-edit-form" class="rounded-full border px-3 py-1 text-xs font-semibold transition {% if editing_user_id == user.id %}border-brand bg-brand text-white hover:bg-teal-700{% else %}border-slate-300 text-slate-700 hover:border-brand hover:text-brand{% endif %}">{% if editing_user_id == user.id %}Editing{% else %}Edit{% endif %}</a>
+                                            {% if user.id != request.user.id and not user.is_superuser %}
+                                            <form action="{% url 'admin_delete_user' user.id %}" method="POST" onsubmit="return confirm('Delete {{ user.username }}?');">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="attendance_date" value="{{ selected_attendance_date|date:'Y-m-d' }}">
+                                                <button type="submit" class="rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-700 transition hover:bg-rose-200">Delete</button>
+                                            </form>
+                                            {% else %}
+                                            <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-400">Protected</span>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="7" class="py-6 text-center text-slate-500">No users available yet.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <div class="rounded-[2rem] bg-white p-6 shadow-2xl shadow-slate-100">
+                    <h2 class="text-xl font-semibold">Project highlights</h2>
+                    <div class="mt-4 space-y-3 text-sm leading-7 text-slate-600">
+                        <p>Total subjects in project: {{ total_subjects }}</p>
+                        <p>Daily attendance rate: {{ attendance_rate_for_day }}%</p>
+                        <p>Average academic score: {{ average_score }}%</p>
+                    </div>
+                </div>
+                <div class="rounded-[2rem] bg-slate-950 p-6 text-white shadow-2xl shadow-slate-300">
+                    <h2 class="text-2xl font-semibold">Students needing intervention</h2>
+                    <ul class="mt-5 space-y-4 text-sm leading-7 text-slate-200">
+                        {% for student in at_risk_students %}
+                            <li>{{ student.name }} - {{ student.average_percentage }}% average, {{ student.attendance_percentage }}% attendance</li>
+                        {% empty %}
+                            <li>No student analytics are available yet.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const roleLabels = {{ role_chart_labels|safe }};
+        const roleValues = {{ role_chart_scores|safe }};
+        const subjectLabels = {{ subject_chart_labels|safe }};
+        const subjectValues = {{ subject_chart_scores|safe }};
+
+        function setAllAttendance(status) {
+            document.querySelectorAll(".attendance-status").forEach((field) => {
+                field.value = status;
+            });
+        }
+
+        function toggleManagedStudentFields() {
+            const roleField = document.getElementById("{{ managed_user_form.role.id_for_label }}");
+            const studentFields = document.getElementById("managedStudentFields");
+            const isStudent = roleField && roleField.value === "student";
+            studentFields.classList.toggle("hidden", !isStudent);
+        }
+
+        function toggleEditManagedStudentFields() {
+            const roleField = document.getElementById("{{ edit_user_form.role.id_for_label|default:'' }}");
+            const studentFields = document.getElementById("editManagedStudentFields");
+            if (!studentFields) {
+                return;
+            }
+            const isStudent = roleField && roleField.value === "student";
+            studentFields.classList.toggle("hidden", !isStudent);
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const roleField = document.getElementById("{{ managed_user_form.role.id_for_label }}");
+            if (roleField) {
+                roleField.addEventListener("change", toggleManagedStudentFields);
+            }
+            toggleManagedStudentFields();
+
+            const editRoleField = document.getElementById("{{ edit_user_form.role.id_for_label|default:'' }}");
+            if (editRoleField) {
+                editRoleField.addEventListener("change", toggleEditManagedStudentFields);
+            }
+            toggleEditManagedStudentFields();
+        });
+
+        new Chart(document.getElementById("roleChart"), {
+            type: "doughnut",
+            data: {
+                labels: roleLabels,
+                datasets: [{
+                    data: roleValues,
+                    backgroundColor: ["#0f766e", "#14b8a6", "#f59e0b"]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+
+        if (subjectLabels.length) {
+            new Chart(document.getElementById("subjectChart"), {
+                type: "bar",
+                data: {
+                    labels: subjectLabels,
+                    datasets: [{
+                        label: "Average percentage",
+                        data: subjectValues,
+                        backgroundColor: "rgba(17, 24, 39, 0.75)",
+                        borderRadius: 14
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

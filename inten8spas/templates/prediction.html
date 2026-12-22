@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Prediction</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body class="bg-gray-100 p-6">
+
+<div class="max-w-3xl mx-auto bg-white p-6 rounded shadow">
+    <h2 class="text-2xl font-bold text-center mb-6">
+        Student Performance Prediction
+    </h2>
+
+    <!-- Input Fields -->
+    <div class="grid grid-cols-2 gap-4">
+        <input type="number" id="theory" placeholder="Theory"
+               class="border p-2 rounded">
+        <input type="number" id="practical" placeholder="Practical"
+               class="border p-2 rounded">
+        <input type="number" id="extraActivity" placeholder="Extra Activity"
+               class="border p-2 rounded">
+        <input type="number" id="attendance" placeholder="Attendance (%)" class="border p-2 rounded">
+    </div>
+
+    <!-- Button -->
+    <button onclick="predict()"
+            class="mt-4 w-full bg-blue-600 text-white p-2 rounded">
+        Predict
+    </button>
+
+    <!-- Result -->
+    <div class="text-center mt-6">
+        <h3 class="text-lg font-semibold">Confidence Level</h3>
+        <p id="confidence" class="text-3xl text-green-600 font-bold"></p>
+    </div>
+
+    <!-- Chart -->
+    <canvas id="chart" class="mt-6"></canvas>
+</div>
+
+<script>
+    let chart;
+
+    function predict() {
+        let data = {
+            theory: document.getElementById('theory').value || 0,
+            practical: document.getElementById('practical').value || 0,
+            extraActivity: document.getElementById('extraActivity').value || 0,
+            attendance: document.getElementById('attendance').value || 0
+        };
+
+        fetch('/predict/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            },
+            body: JSON.stringify(data)
+        })
+            .then(res => res.json())
+    .then(res => {
+            document.getElementById('confidence').innerText = res.confidence + "%";
+
+        drawChart([
+            data.theory,
+            data.practical,
+            data.extraActivity,
+            data.attendance,
+            res.confidence
+        ]);
+    });
+    }
+
+    function drawChart(values) {
+        if (chart) chart.destroy();
+
+        chart = new Chart(document.getElementById('chart'), {
+            type: 'bar',
+            data: {
+                labels: ['Theory', 'Practical', 'Extra Activity', 'Attendance',
+                    'Confidence'],
+                datasets: [{
+                    label: 'Performance',
+                    data: values
+                }]
+            }
+        });
+    }
+
+    // CSRF Token
+    function getCSRFToken() {
+        return document.cookie.split('; ')
+            .find(row => row.startsWith('csrftoken'))
+            ?.split('=')[1];
+    }
+</script>
+
+</body>
+</html>

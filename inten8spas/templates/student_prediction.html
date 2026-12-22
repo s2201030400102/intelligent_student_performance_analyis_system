@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Prediction</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: "#0f766e",
+                        night: "#111827"
+                    },
+                    fontFamily: {
+                        display: ["Poppins", "sans-serif"]
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="min-h-screen bg-[linear-gradient(145deg,#ecfeff,#f8fafc)] font-display text-night">
+    <div class="mx-auto max-w-5xl px-6 py-8">
+        <header class="flex flex-wrap items-start justify-between gap-6 rounded-[2rem] bg-white p-8 shadow-2xl shadow-slate-100">
+            <div>
+                <p class="text-sm uppercase tracking-[0.3em] text-brand">Prediction</p>
+                <h1 class="mt-3 text-4xl font-bold">Estimate upcoming performance</h1>
+                <p class="mt-3 text-sm leading-7 text-slate-600">Adjust the inputs below to see how marks and attendance influence the confidence score.</p>
+            </div>
+            <a href="{% url 'student_dashboard' %}" class="rounded-full border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:border-brand hover:text-brand">Back to dashboard</a>
+        </header>
+
+        <section class="mt-6 grid gap-5 md:grid-cols-3">
+            <article class="rounded-[2rem] bg-slate-950 p-6 text-white shadow-xl">
+                <p class="text-sm uppercase tracking-[0.2em] text-emerald-300">Current average</p>
+                <h2 class="mt-4 text-4xl font-bold">{{ average_percentage }}%</h2>
+            </article>
+            <article class="rounded-[2rem] bg-white p-6 shadow-xl shadow-slate-100">
+                <p class="text-sm uppercase tracking-[0.2em] text-slate-500">Attendance</p>
+                <h2 class="mt-4 text-4xl font-bold">{{ attendance_percentage }}%</h2>
+            </article>
+            <article class="rounded-[2rem] bg-amber-50 p-6 shadow-xl shadow-amber-100">
+                <p class="text-sm uppercase tracking-[0.2em] text-amber-700">Current prediction</p>
+                <h2 class="mt-4 text-4xl font-bold text-amber-950">{{ predicted_score }}%</h2>
+            </article>
+        </section>
+
+        <section class="mt-8 grid gap-6 lg:grid-cols-[0.95fr_1.05fr]">
+            <div class="rounded-[2rem] bg-white p-6 shadow-2xl shadow-slate-100">
+                <h2 class="text-2xl font-semibold">Prediction inputs</h2>
+                <div class="mt-6 grid gap-4 md:grid-cols-2">
+                    <input type="number" id="theory" min="0" max="100" class="w-full rounded-2xl border border-slate-200 px-4 py-3" placeholder="Theory score">
+                    <input type="number" id="practical" min="0" max="100" class="w-full rounded-2xl border border-slate-200 px-4 py-3" placeholder="Practical score">
+                    <input type="number" id="extraActivity" min="0" max="100" class="w-full rounded-2xl border border-slate-200 px-4 py-3" placeholder="Extra activity">
+                    <input type="number" id="attendance" min="0" max="100" class="w-full rounded-2xl border border-slate-200 px-4 py-3" placeholder="Attendance percentage">
+                </div>
+                <button onclick="predict()" class="mt-6 w-full rounded-2xl bg-brand px-4 py-3 font-semibold text-white transition hover:bg-teal-700">
+                    Predict performance
+                </button>
+            </div>
+
+            <div class="rounded-[2rem] bg-slate-950 p-6 text-white shadow-2xl shadow-slate-300">
+                <h2 class="text-2xl font-semibold">Prediction result</h2>
+                <p class="mt-4 text-sm leading-7 text-slate-300">The score combines academic inputs with attendance so you can quickly test possible improvement scenarios.</p>
+                <div class="mt-6 grid gap-4 md:grid-cols-2">
+                    <div class="rounded-3xl bg-white/10 p-5">
+                        <p class="text-sm uppercase tracking-[0.2em] text-emerald-300">Confidence</p>
+                        <p id="confidence" class="mt-3 text-4xl font-bold">--</p>
+                    </div>
+                    <div class="rounded-3xl bg-white/10 p-5">
+                        <p class="text-sm uppercase tracking-[0.2em] text-emerald-300">Band</p>
+                        <p id="band" class="mt-3 text-3xl font-bold">--</p>
+                    </div>
+                </div>
+                <div class="mt-6 h-72">
+                    <canvas id="predictionChart"></canvas>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const initialInputs = {{ initial_inputs|safe }};
+        document.getElementById("theory").value = initialInputs.theory;
+        document.getElementById("practical").value = initialInputs.practical;
+        document.getElementById("extraActivity").value = initialInputs.extraActivity;
+        document.getElementById("attendance").value = initialInputs.attendance;
+
+        let chart;
+
+        function getCSRFToken() {
+            return document.cookie.split("; ")
+                .find(row => row.startsWith("csrftoken"))
+                ?.split("=")[1];
+        }
+
+        function predict() {
+            const payload = {
+                theory: Number(document.getElementById("theory").value || 0),
+                practical: Number(document.getElementById("practical").value || 0),
+                extraActivity: Number(document.getElementById("extraActivity").value || 0),
+                attendance: Number(document.getElementById("attendance").value || 0)
+            };
+
+            fetch("{% url 'predict' %}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": getCSRFToken()
+                },
+                body: JSON.stringify(payload)
+            })
+            .then(response => response.json())
+            .then(result => {
+                document.getElementById("confidence").textContent = result.confidence + "%";
+                document.getElementById("band").textContent = result.band;
+                drawChart(payload, result);
+            });
+        }
+
+        function drawChart(payload, result) {
+            if (chart) {
+                chart.destroy();
+            }
+
+            chart = new Chart(document.getElementById("predictionChart"), {
+                type: "bar",
+                data: {
+                    labels: ["Theory", "Practical", "Extra Activity", "Attendance", "Predicted"],
+                    datasets: [{
+                        label: "Score",
+                        data: [payload.theory, payload.practical, payload.extraActivity, payload.attendance, result.confidence],
+                        backgroundColor: [
+                            "rgba(15, 118, 110, 0.65)",
+                            "rgba(20, 184, 166, 0.65)",
+                            "rgba(59, 130, 246, 0.65)",
+                            "rgba(245, 158, 11, 0.65)",
+                            "rgba(17, 24, 39, 0.75)"
+                        ],
+                        borderRadius: 14
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            });
+        }
+
+        predict();
+    </script>
+</body>
+</html>

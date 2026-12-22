@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+
+  <!-- Sidebar -->
+  <div class="flex h-screen">
+    <aside class="w-64 bg-blue-900 text-white flex flex-col">
+      <div class="p-6 text-2xl font-bold border-b border-blue-700">
+        Student Performance
+      </div>
+      <nav class="flex-1 p-4 space-y-2">
+        <a href="#" class="block py-2 px-4 rounded hover:bg-blue-700">Dashboard</a>
+        <a href="#" class="block py-2 px-4 rounded hover:bg-blue-700">Reports</a>
+        <a href="#" class="block py-2 px-4 rounded hover:bg-blue-700">Analytics</a>
+        <a href="#" class="block py-2 px-4 rounded hover:bg-blue-700">Settings</a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-6">
+      <h1 class="text-3xl font-bold mb-6">Welcome, {{ user.username }}</h1>
+
+      <!-- Stats Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+        <div class="bg-white p-6 rounded shadow">
+          <h2 class="text-lg font-semibold">Average Marks</h2>
+          <p class="text-2xl font-bold text-blue-600">{{ avg_marks }}</p>
+        </div>
+        <div class="bg-white p-6 rounded shadow">
+          <h2 class="text-lg font-semibold">Top Performer</h2>
+          <p class="text-2xl font-bold text-green-600">{{ top_student }}</p>
+        </div>
+        <div class="bg-white p-6 rounded shadow">
+          <h2 class="text-lg font-semibold">Attendance Rate</h2>
+          <p class="text-2xl font-bold text-yellow-600">{{ attendance_rate }}%</p>
+        </div>
+      </div>
+
+      <!-- Chart Section -->
+      <div class="bg-white p-6 rounded shadow">
+        <h2 class="text-lg font-semibold mb-4">Performance Overview</h2>
+        <canvas id="performanceChart"></canvas>
+      </div>
+    </main>
+  </div>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    const ctx = document.getElementById('performanceChart').getContext('2d');
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: {{ subjects|safe }},
+        datasets: [{
+          label: 'Marks',
+          data: {{ marks|safe }},
+          backgroundColor: 'rgba(59, 130, 246, 0.7)'
+        }]
+      }
+    });
+  </script>
+</body>
+</html>

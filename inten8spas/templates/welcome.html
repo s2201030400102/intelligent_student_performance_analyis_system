@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Performance Analysis System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2563eb',
+                        secondary: '#1e293b'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gradient-to-r from-blue-50 to-indigo-100 min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="bg-white shadow-md">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-primary">
+                Student Performance Analysis
+            </h1>
+            <div class="space-x-6">
+                <a href="about" class="text-gray-600
+                hover:text-primary">About</a>
+                <a href="login" class="text-gray-600
+                hover:text-primary">Login</a>
+                <a href="register" class="bg-primary text-white px-4 py-2
+                rounded-lg hover:bg-blue-700 transition">
+                    Register
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="flex flex-1 items-center justify-center">
+        <div class="text-center px-6">
+            <h2 class="text-4xl md:text-5xl font-extrabold text-secondary mb-6">
+                Analyze, Track & Improve Student Performance
+            </h2>
+            <p class="text-lg text-gray-600 mb-8 max-w-2xl mx-auto">
+                A smart platform that helps educators monitor academic progress,
+                generate insightful reports, and make data-driven decisions
+                to enhance student success.
+            </p>
+
+            <div class="space-x-4">
+                <a href="register"
+                   class="bg-primary text-white px-6 py-3 rounded-lg text-lg font-semibold hover:bg-blue-700 transition">
+                    Get Started
+                </a>
+
+                <a href="#"
+                   class="border-2 border-primary text-primary px-6 py-3 rounded-lg text-lg font-semibold hover:bg-primary hover:text-white transition">
+                    Learn More
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="bg-white py-16">
+        <div class="container mx-auto px-6 text-center">
+            <h3 class="text-3xl font-bold text-secondary mb-12">
+                Key Features
+            </h3>
+
+            <div class="grid md:grid-cols-3 gap-8">
+
+                <div class="bg-blue-50 p-6 rounded-xl shadow hover:shadow-lg transition">
+                    <h4 class="text-xl font-semibold mb-3 text-primary">
+                        📊 Performance Dashboard
+                    </h4>
+                    <p class="text-gray-600">
+                        Visualize student grades, attendance, and trends with interactive charts.
+                    </p>
+                </div>
+
+                <div class="bg-blue-50 p-6 rounded-xl shadow hover:shadow-lg transition">
+                    <h4 class="text-xl font-semibold mb-3 text-primary">
+                        📈 Data Insights
+                    </h4>
+                    <p class="text-gray-600">
+                        Identify strengths and weaknesses using detailed analytics and reports.
+                    </p>
+                </div>
+
+                <div class="bg-blue-50 p-6 rounded-xl shadow hover:shadow-lg transition">
+                    <h4 class="text-xl font-semibold mb-3 text-primary">
+                        🏆 Progress Tracking
+                    </h4>
+                    <p class="text-gray-600">
+                        Track academic improvement over time with smart comparisons.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-secondary text-white py-6 text-center">
+        <p>
+            © 2026 Student Performance Analysis System. All rights reserved.
+        </p>
+    </footer>
+
+</body>
+</html>

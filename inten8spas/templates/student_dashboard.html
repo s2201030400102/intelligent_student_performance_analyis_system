@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100">
+
+<div class="max-w-6xl mx-auto mt-10">
+
+    <h1 class="text-3xl font-bold mb-6">
+        Welcome {{ student.user_profile.user.username }}
+    </h1>
+
+    <!-- CARDS -->
+    <div class="grid md:grid-cols-3 gap-6">
+
+        <div class="bg-white p-6 rounded-xl shadow">
+            <h2>Your Score</h2>
+            <p class="text-3xl font-bold text-indigo-600">
+                {{ percentage }}%
+            </p>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow">
+            <h2>Performance Level</h2>
+            <p class="text-xl font-bold text-green-600">
+                {% if percentage >= 75 %}
+                    <span class="text-green-600 font-bold">Excellent</span>
+                {% elif percentage >= 50 %}
+                    <span class="text-blue-600 font-bold">Good</span>
+                {% else %}
+                    <span class="text-red-600 font-bold">Needs Improvement</span>
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow text-center">
+            <h2 class="text-lg font-semibold mb-4">Prediction</h2>
+            <button onclick="goToPrediction()"
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">
+                Predict Performance
+            </button>
+        </div>
+
+    </div>
+
+    <!-- GRAPH SECTION (FULL WIDTH) -->
+    <div class="mt-10 bg-white p-6 rounded-xl shadow">
+        <h2 class="text-xl font-bold mb-4">📊 Performance Graph</h2>
+        <div class="h-[350px]">
+            <canvas id="marksChart"></canvas>
+        </div>
+    </div>
+
+</div>
+<script>
+    function goToPrediction() {
+        window.location.href = "/prediction/";
+    }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    const subjects = {{ subjects|safe }};
+    const scores = {{ scores|safe }};
+
+    // Dynamic color based on performance
+    const colors = scores.map(score => {
+        if (score >= 75) return 'rgba(34,197,94,0.7)';   // green
+    if (score >= 50) return 'rgba(59,130,246,0.7)';  // blue
+    return 'rgba(239,68,68,0.7)';                    // red
+    });
+
+    const ctx = document.getElementById('marksChart').getContext('2d');
+
+    new Chart(ctx, {
+        type: 'line',   // 🔥 more dynamic than bar
+        data: {
+            labels: subjects,
+            datasets: [{
+                label: 'Marks (%)',
+                data: scores,
+                backgroundColor: colors,
+                borderColor: 'rgba(99,102,241,1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 5,
+                pointHoverRadius: 7
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: {
+                duration: 1500,
+                easing: 'easeInOutQuart'
+            },
+            plugins: {
+                legend: {
+                    display: true
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.raw + '%';
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            }
+        }
+    });
+</script>
+</body>
+</html>

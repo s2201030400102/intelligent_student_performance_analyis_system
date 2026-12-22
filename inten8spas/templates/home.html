@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediction Data Chart</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-50 flex flex-col min-h-screen font-sans text-gray-800">
+
+    <nav class="bg-blue-600 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <a href="#" class="text-white text-xl font-bold tracking-tight">ML Predictor</a>
+                <a href="/" class="text-blue-100 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Back to Home</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow container mx-auto px-4 py-8 flex justify-center items-start">
+
+        <div class="w-full max-w-4xl bg-white rounded-xl shadow-lg border border-gray-100 p-6 sm:p-8">
+            <div class="mb-6 border-b border-gray-200 pb-4">
+                <h2 class="text-2xl font-bold text-gray-800">Prediction History Overview</h2>
+                <p class="text-sm text-gray-500 mt-1">Visualizing recent model outputs.</p>
+            </div>
+
+            <div class="relative h-80 w-full sm:h-96">
+                <canvas id="predictionChart"></canvas>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-gray-800 text-center py-4 mt-auto">
+        <p class="text-gray-400 text-sm">&copy; 2026 Prediction App. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // Grab the canvas context
+        const ctx = document.getElementById('predictionChart').getContext('2d');
+
+        // Django injects the data here using the |safe filter
+        const chartLabels = {{ labels|safe }};
+        const chartData = {{ data|safe }};
+
+        // Initialize Chart.js
+        new Chart(ctx, {
+            type: 'bar', // Change to 'line', 'pie', 'doughnut' etc. as needed
+            data: {
+                labels: chartLabels,
+                datasets: [{
+                    label: 'Prediction Values',
+                    data: chartData,
+                    // Tailwind Blue-500 with opacity
+                    backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                    // Tailwind Blue-600 solid
+                    borderColor: 'rgba(37, 99, 235, 1)',
+                    borderWidth: 1,
+                    borderRadius: 4, // Rounded bars
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: '#e5e7eb' // Tailwind gray-200
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
